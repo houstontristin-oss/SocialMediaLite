@@ -39,6 +39,10 @@ SocialMediaLite exposes a REST API built with FastAPI.
 | GET | `/posts/me` | Protected | Retrieve personal posts |
 | GET | `/posts/{username}` | Protected | Retrieve another user's posts |
 | GET | `/feed` | Protected | Retrieve personalized social feed |
+| POST | `/users/{username}/follow` | Follow a user |
+| DELETE | `/users/{username}/follow` | Unfollow a user |
+| GET | `/users/me/followers` | Retrieve followers |
+| GET | `/users/me/following` | Retrieve followed users |
 
 
 ### API Architecture
@@ -91,7 +95,16 @@ planned for the next development milestone.
 - Automated integration tests for content validation,
   retrieval, and authorization.
 
+### Social Relations and Personalized Feeds
 
+- Authenticated follow and unfollow operations.
+- Prevention of self-following and duplicate relationships.
+- Retrieval of follower and following lists.
+- Personalized feeds based on active user relationships.
+- Automated integration tests covering relationship
+  management and feed consistency.
+
+  
 
 ## Run locally
 
