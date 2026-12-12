@@ -2,6 +2,49 @@
 
 A database-backed social networking application evolving from a university Python/SQLite assignment into a full-stack platform.
 
+
+## Software Quality and Testing
+
+![CI](https://github.com/houstontristin-oss/SocialMediaLite/actions/workflows/tests.yml/badge.svg?branch=main)
+
+The project follows a structured development workflow
+with automated regression testing, static analysis,
+feature branches, and pull request validation.
+
+| Quality Metric | Result |
+|---|---|
+| Core backend statement coverage | 100% |
+| Statements covered | 327/327 |
+| Minimum CI coverage threshold | 95% |
+| Python version | 3.12 |
+| REST API endpoints | 16 |
+| Static analysis | Ruff |
+| Testing framework | Pytest |
+| Continuous integration | GitHub Actions |
+
+### Testing Strategy
+
+- Authentication and authorization testing.
+- REST API integration testing.
+- Password verification and validation testing.
+- Database integrity and persistence testing.
+- SQLAlchemy ORM compatibility testing.
+- Alembic migration and rollback testing.
+- Legacy database compatibility testing.
+- Service-layer boundary and regression testing.
+
+### Continuous Integration
+
+Every push and pull request triggers automated
+dependency validation, Ruff linting, regression
+testing, and coverage analysis.
+
+The CI pipeline enforces a minimum of 95% statement
+coverage across the core backend modules and publishes
+an HTML coverage report as a workflow artifact.
+
+
+
 ## Phase 1 — Backend foundation
 
 - Register and sign in using salted PBKDF2-SHA256 password hashes.
