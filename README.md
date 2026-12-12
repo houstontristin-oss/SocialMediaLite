@@ -1,24 +1,49 @@
 # SocialMediaLite
-Developed a Python-based social networking application integrating SQLite for persistent data storage. Implemented user authentication, profile management, content publishing, and relational queries to retrieve social connections. Designed a CSV-to-database ingestion pipeline using Pandas and utilized parameterized SQL queries. 
 
+A database-backed social networking application evolving from a university Python/SQLite assignment into a full-stack platform.
 
-The finished application will allow users to:
-- Register and securely sign in.
-- Create and customize their profiles.
-- Publish, edit, and delete posts.
-- Follow and unfollow other users.
-- View a personalized social feed.
-- Like and comment on posts.
-- Search for users.
+## Phase 1 — Backend foundation
 
+- Register and sign in using salted PBKDF2-SHA256 password hashes.
+- View and edit profiles without exposing password hashes.
+- Publish posts and browse a personalized feed.
+- Follow and unfollow users using relational joins.
+- Enforce uniqueness, referential integrity, and post length in SQLite.
+- Separate persistence, business logic, and the CLI for future API integration.
+- Run automated integration tests in GitHub Actions.
 
-Layer	                  Technology
-Frontend	              React, TypeScript, CSS
-Backend	                Python, FastAPI
-Database	              SQLite initially, PostgreSQL later
-ORM	                    SQLAlchemy
-Authentication	        Password hashing and token-based authentication
-Database migrations	    Alembic
-Testing	                Pytest, Vitest
-CI/CD	                  GitHub Actions
-Deployment	            Docker
+## Run locally
+
+Requires Python 3.10+; the current phase uses only the standard library.
+
+```bash
+python3 social_media_lite.py
+```
+
+Register an account when prompted. The application creates a fresh local database on first launch. The original academic database used plaintext passwords and is retired; no legacy credentials are migrated. Never reuse those passwords elsewhere. The old files remain in Git history.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## Architecture
+
+```text
+social_media_lite.py   CLI
+services.py            Business logic
+database.py            Schema, connections, password hashing
+tests/                 Integration tests
+.github/workflows/     Continuous integration
+```
+
+## Roadmap
+
+- [x] Phase 1: modernized SQLite schema, registration, authentication, feed, tests
+- [ ] Phase 2: FastAPI REST endpoints, session/token authentication, ORM and migrations
+- [ ] Phase 3: React + TypeScript frontend
+- [ ] Phase 4: comments, likes, search, pagination
+- [ ] Phase 5: PostgreSQL, Docker, deployment and security hardening
+
+This is a learning project, not a production authentication system. API authorization, rate limiting, secure session handling and migration tooling are future work.
