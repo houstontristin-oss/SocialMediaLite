@@ -1,8 +1,10 @@
 """Command-line interface for SocialMediaLite."""
-from getpass import getpass
 import sqlite3
+from getpass import getpass
+
 import services as app
 from database import initialize
+
 
 def show(rows):
     for row in rows:
