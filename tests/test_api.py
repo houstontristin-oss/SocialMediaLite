@@ -231,3 +231,125 @@ def test_unauthenticated_profile_access(client):
     )
 
     assert response.status_code == 401
+
+
+
+
+def test_create_post(client, account):
+    headers = login_headers(client, account)
+
+    response = client.post(
+        "/posts",
+        headers=headers,
+        json={"body": "My first API post!"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["body"] == "My first API post!"
+    assert response.json()["id"] > 0
+    assert response.json()["user_id"] > 0
+
+
+def test_get_my_posts(client, account):
+    headers = login_headers(client, account)
+
+    client.post(
+        "/posts",
+        headers=headers,
+        json={"body": "Testing post retrieval."},
+    )
+
+    response = client.get("/posts/me", headers=headers)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["body"] == "Testing post retrieval."
+
+
+def test_empty_posts(client, account):
+    headers = login_headers(client, account)
+
+    response = client.get("/posts/me", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_invalid_post(client, account):
+    headers = login_headers(client, account)
+
+    for body in ["", "   ", "a" * 281]:
+        response = client.post(
+            "/posts",
+            headers=headers,
+            json={"body": body},
+        )
+
+        assert response.status_code == 422
+
+
+def test_get_other_user_posts(client, account):
+    headers = login_headers(client, account)
+
+    second_account = {
+        "username": "seconduser",
+        "email": "second@example.test",
+        "password": "ExamplePassword123!",
+    }
+
+    second_headers = login_headers(client, second_account)
+
+    client.post(
+        "/posts",
+        headers=second_headers,
+        json={"body": "Another user's post."},
+    )
+
+    response = client.get(
+        "/posts/seconduser",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["body"] == "Another user's post."
+
+
+def test_posts_user_not_found(client, account):
+    headers = login_headers(client, account)
+
+    response = client.get(
+        "/posts/nonexistent",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_feed_contains_own_posts(client, account):
+    headers = login_headers(client, account)
+
+    client.post(
+        "/posts",
+        headers=headers,
+        json={"body": "Hello, feed!"},
+    )
+
+    response = client.get("/feed", headers=headers)
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["body"] == "Hello, feed!"
+    assert response.json()[0]["username"] == account["username"]
+
+
+def test_unauthenticated_post_access(client):
+    assert client.get("/posts/me").status_code == 401
+    assert client.get("/feed").status_code == 401
+
+    response = client.post(
+        "/posts",
+        json={"body": "Unauthorized post"},
+    )
+
+    assert response.status_code == 401

@@ -63,6 +63,23 @@ class UpdateProfileRequest(BaseModel):
 
 
 
+class PostRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=280)
+
+
+class PostResponse(BaseModel):
+    id: int
+    user_id: int
+    body: str
+    created_at: str
+
+
+class FeedPostResponse(PostResponse):
+    username: str
+
+
+
+
 
 def create_app(db_path=DB_PATH):
     @asynccontextmanager
@@ -244,6 +261,99 @@ def create_app(db_path=DB_PATH):
             )
 
         return PublicProfileResponse(**dict(profile))
+
+
+    @app.post(
+        "/posts",
+        tags=["Posts"],
+        status_code=201,
+        response_model=PostResponse,
+    )
+    def create_post(
+        request: PostRequest,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        try:
+            post_id = services.publish(
+                user_id,
+                request.body,
+                path=db_path,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=str(exc),
+            ) from exc
+
+        post = services.get_post(post_id, path=db_path)
+
+        return PostResponse(**dict(post))
+
+    @app.get(
+        "/posts/me",
+        tags=["Posts"],
+        response_model=list[PostResponse],
+    )
+    def get_my_posts(
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        posts = services.posts(user_id, path=db_path)
+
+        return [
+            PostResponse(
+                user_id=user_id,
+                **dict(post),
+            )
+            for post in posts
+        ]
+
+    @app.get(
+        "/posts/{username}",
+        tags=["Posts"],
+        response_model=list[PostResponse],
+    )
+    def get_user_posts(
+        username: str,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        profile = services.public_profile(
+            username,
+            path=db_path,
+        )
+
+        if profile is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        posts = services.posts(
+            profile["id"],
+            path=db_path,
+        )
+
+        return [
+            PostResponse(
+                user_id=profile["id"],
+                **dict(post),
+            )
+            for post in posts
+        ]
+
+    @app.get(
+        "/feed",
+        tags=["Feed"],
+        response_model=list[FeedPostResponse],
+    )
+    def get_feed(
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        posts = services.feed(user_id, path=db_path)
+
+        return [
+            FeedPostResponse(**dict(post))
+            for post in posts
+        ]
 
 
 

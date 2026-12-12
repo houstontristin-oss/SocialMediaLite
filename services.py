@@ -53,6 +53,17 @@ def publish(user_id, body, path=DB_PATH):
     with connect(path) as conn:
         return conn.execute("INSERT INTO posts(user_id,body) VALUES(?,?)", (user_id, body)).lastrowid
 
+def get_post(post_id, path=DB_PATH):
+    with connect(path) as conn:
+        return conn.execute(
+            """
+            SELECT id, user_id, body, created_at
+            FROM posts
+            WHERE id = ?
+            """,
+            (post_id,),
+        ).fetchone()
+
 def posts(user_id, path=DB_PATH):
     with connect(path) as conn:
         return conn.execute("SELECT id,body,created_at FROM posts WHERE user_id=? ORDER BY id DESC", (user_id,)).fetchall()
@@ -79,6 +90,19 @@ def connections(user_id, incoming, path=DB_PATH):
 
 def feed(user_id, path=DB_PATH):
     with connect(path) as conn:
-        return conn.execute("""SELECT u.username,p.body,p.created_at FROM posts p
-            JOIN users u ON u.id=p.user_id WHERE p.user_id=? OR p.user_id IN
-            (SELECT followed_id FROM followers WHERE follower_id=?) ORDER BY p.id DESC LIMIT 100""", (user_id,user_id)).fetchall()
+        return conn.execute(
+            """
+            SELECT p.id, p.user_id, u.username, p.body, p.created_at
+            FROM posts p
+            JOIN users u ON u.id = p.user_id
+            WHERE p.user_id = ?
+               OR p.user_id IN (
+                   SELECT followed_id
+                   FROM followers
+                   WHERE follower_id = ?
+               )
+            ORDER BY p.id DESC
+            LIMIT 100
+            """,
+            (user_id, user_id),
+        ).fetchall()
