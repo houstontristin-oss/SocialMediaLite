@@ -132,6 +132,22 @@ incremental approach preserves application functionality
 while preparing for managed database migrations and
 future PostgreSQL integration.
 
+#### Legacy Database Compatibility
+
+Existing SQLite databases can be registered with the
+initial Alembic revision after backup and schema validation.
+
+SQLAlchemy schema reflection may report differences in
+legacy inline foreign key definitions and SQLite integer
+primary key nullability.
+
+Native SQLite integrity checks and automated compatibility
+tests verify the corresponding database constraints.
+
+Fresh Alembic-managed databases pass ORM schema consistency
+checks. Legacy schema normalization remains a future
+maintenance task.
+
 ## Run locally
 
 Requires Python 3.10+; the current phase uses only the standard library.
