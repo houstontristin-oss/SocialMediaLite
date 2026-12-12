@@ -27,6 +27,19 @@ def profile(user_id, path=DB_PATH):
     with connect(path) as conn:
         return conn.execute("SELECT id,username,email,bio,created_at FROM users WHERE id=?", (user_id,)).fetchone()
 
+
+def public_profile(username, path=DB_PATH):
+    with connect(path) as conn:
+        return conn.execute(
+            """
+            SELECT id, username, bio, created_at
+            FROM users
+            WHERE username = ?
+            """,
+            (username.strip(),),
+        ).fetchone()
+
+
 def update_bio(user_id, bio, path=DB_PATH):
     if len(bio) > 160:
         raise ValueError("Bio must be 160 characters or fewer.")

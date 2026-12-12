@@ -47,6 +47,23 @@ class MessageResponse(BaseModel):
     message: str
 
 
+class PublicProfileResponse(BaseModel):
+    id: int
+    username: str
+    bio: str
+    created_at: str
+
+
+class ProfileResponse(PublicProfileResponse):
+    email: str
+
+
+class UpdateProfileRequest(BaseModel):
+    bio: str = Field(max_length=160)
+
+
+
+
 def create_app(db_path=DB_PATH):
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -167,6 +184,69 @@ def create_app(db_path=DB_PATH):
     ):
         sessions.revoke_session(token, path=db_path)
         return MessageResponse(message="Logged out successfully.")
+
+
+    @app.get(
+        "/users/me",
+        tags=["Users"],
+        response_model=ProfileResponse,
+    )
+    def get_my_profile(
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        profile = services.profile(user_id, path=db_path)
+
+        if profile is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        return ProfileResponse(**dict(profile))
+
+    @app.patch(
+        "/users/me",
+        tags=["Users"],
+        response_model=ProfileResponse,
+    )
+    def update_my_profile(
+        request: UpdateProfileRequest,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        services.update_bio(
+            user_id,
+            request.bio,
+            path=db_path,
+        )
+
+        profile = services.profile(user_id, path=db_path)
+
+        return ProfileResponse(**dict(profile))
+
+    @app.get(
+        "/users/{username}",
+        tags=["Users"],
+        response_model=PublicProfileResponse,
+    )
+    def get_public_profile(
+        username: str,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        profile = services.public_profile(
+            username,
+            path=db_path,
+        )
+
+        if profile is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        return PublicProfileResponse(**dict(profile))
+
+
+
 
     return app
 

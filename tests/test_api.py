@@ -148,3 +148,86 @@ def test_logout_revokes_token(client, account):
 
     response = client.get("/auth/me", headers=headers)
     assert response.status_code == 401
+
+
+def test_get_my_profile(client, account):
+    headers = login_headers(client, account)
+    response = client.get("/users/me", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["username"] == account["username"]
+    assert response.json()["email"] == account["email"]
+    assert "password_hash" not in response.json()
+
+
+def test_update_bio(client, account):
+    headers = login_headers(client, account)
+
+    response = client.patch(
+        "/users/me",
+        headers=headers,
+        json={"bio": "Software engineer in training."},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["bio"] == "Software engineer in training."
+
+    profile = client.get("/users/me", headers=headers)
+    assert profile.json()["bio"] == "Software engineer in training."
+
+
+def test_invalid_bio_length(client, account):
+    headers = login_headers(client, account)
+
+    response = client.patch(
+        "/users/me",
+        headers=headers,
+        json={"bio": "a" * 161},
+    )
+
+    assert response.status_code == 422
+
+
+def test_public_profile(client, account):
+    headers = login_headers(client, account)
+
+    second_account = {
+        "username": "seconduser",
+        "email": "second@example.test",
+        "password": "ExamplePassword123!",
+    }
+
+    client.post("/auth/register", json=second_account)
+
+    response = client.get(
+        "/users/seconduser",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["username"] == "seconduser"
+    assert "email" not in response.json()
+    assert "password" not in response.json()
+    assert "password_hash" not in response.json()
+
+
+def test_profile_not_found(client, account):
+    headers = login_headers(client, account)
+
+    response = client.get(
+        "/users/nonexistent",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_unauthenticated_profile_access(client):
+    assert client.get("/users/me").status_code == 401
+
+    response = client.patch(
+        "/users/me",
+        json={"bio": "Unauthorized update"},
+    )
+
+    assert response.status_code == 401
