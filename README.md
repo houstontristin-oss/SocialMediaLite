@@ -21,17 +21,49 @@ SocialMediaLite exposes a REST API built with FastAPI.
 
     python -m uvicorn api:app --reload
 
+
 ### API Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /health | Application availability check |
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/health` | Public | Application health check |
+| POST | `/auth/register` | Public | Register a user account |
+| POST | `/auth/login` | Public | Authenticate and issue a session token |
+| GET | `/auth/me` | Protected | Retrieve authenticated user identity |
+| POST | `/auth/logout` | Protected | Revoke the active session |
+
+
+### API Architecture
+
+The REST API uses FastAPI and Pydantic for HTTP request
+handling, schema validation, and typed responses.
+
+The API and CLI share a common service layer and SQLite
+database, avoiding duplicated business logic.
+
+Automated API tests use isolated temporary databases to
+prevent interference with persistent application data.
+
+Token-based authentication and protected endpoints are
+planned for the next development milestone.
+
 
 ### Interactive API Documentation
 
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
 - OpenAPI specification: http://127.0.0.1:8000/openapi.json
+
+
+### Authentication and Session Management
+
+- Salted PBKDF2-SHA256 password hashing.
+- Cryptographically generated opaque session tokens.
+- SHA-256 hashed token storage.
+- One-hour session expiration.
+- Bearer token authorization.
+- Server-side session revocation.
+- Automated authentication and session lifecycle tests.
 
 
 ## Run locally
