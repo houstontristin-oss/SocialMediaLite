@@ -1,191 +1,61 @@
+"""Command-line interface for SocialMediaLite."""
+from getpass import getpass
 import sqlite3
-import pwinput
+import services as app
+from database import initialize
 
-def login():
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
+def show(rows):
+    for row in rows:
+        print(" | ".join(str(value) for value in row))
+    if not rows:
+        print("Nothing to display.")
 
-    print("Welcome to the Social Media Lite")
-    while True:
-        username = input("Username: ")
-        password = pwinput.pwinput("Password: ")
-
-        cur.execute("SELECT user_id, password FROM users WHERE username = ?", (username,))
-        row = cur.fetchone()
-
-        if row is None:
-            print("User not found\n")
-        else:
-            if row[1] == password:
-                print("successful login\n")
-                conn.close()
-                return row[0]  # return the user_id after login
-            else:
-                print("Access denied\n")
-
-
-def view_user_info(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    cur.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
-    user = cur.fetchone()
-    conn.close()
-
-    print("\n=== USER INFO ===")
-    print(f"User ID: {user[0]}")
-    print(f"Email: {user[1]}")
-    print(f"Username: {user[2]}")
-    print(f"Password: {user[3]}")
-    print(f"Account Created: {user[4]}")
-    print(f"First Name: {user[5]}")
-    print(f"Last Name: {user[6]}")
-    print(f"Birth Date: {user[7]}")
-    print("=================\n")
-
-
-def change_user_info(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    print("\nWhich field would you like to edit?")
-    print("1. Email")
-    print("2. Username")
-    print("3. Password")
-    print("4. First Name")
-    print("5. Last Name")
-    print("6. Birth Date")
-
-    choice = input("Enter your choice: ")
-
-    fields = {
-        '1': 'email_id',
-        '2': 'username',
-        '3': 'password',
-        '4': 'first_name',
-        '5': 'last_name',
-        '6': 'birth_date'
+def menu(user_id):
+    actions = {
+        "1": lambda: show([app.profile(user_id)]),
+        "2": lambda: app.update_bio(user_id, input("Bio: ")),
+        "3": lambda: show(app.posts(user_id)),
+        "4": lambda: app.publish(user_id, input("Post: ")),
+        "5": lambda: show(app.connections(user_id, True)),
+        "6": lambda: show(app.connections(user_id, False)),
+        "7": lambda: app.follow(user_id, input("Username: ")),
+        "8": lambda: app.unfollow(user_id, input("Username: ")),
+        "9": lambda: show(app.feed(user_id)),
     }
-
-    if choice in fields:
-        new_value = input("Enter new value: ")
-        cur.execute(f"UPDATE users SET {fields[choice]} = ? WHERE user_id = ?", (new_value, user_id))
-        conn.commit()
-        print("Information updated successfully!\n")
-    else:
-        print("Invalid choice.\n")
-
-    conn.close()
-
-
-def view_posts(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    cur.execute("SELECT post, posted_date FROM posts WHERE user_id = ?", (user_id,))
-    records = cur.fetchall()
-    conn.close()
-
-    print("\n=== USER POSTS ===")
-    if not records:
-        print("No posts yet.")
-    else:
-        for post, date in records:
-            print(f"- ({date}) {post}")
-    print("==================\n")
-
-
-def publish_post(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    post = input("\nWrite your post: ")
-    date = input("Enter posted date (e.g. 2/15/2025): ")
-
-    cur.execute("INSERT INTO posts (user_id, post, posted_date) VALUES (?, ?, ?)", (user_id, post, date))
-    conn.commit()
-    conn.close()
-
-    print("Post published!\n")
-
-
-def view_followers(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    cur.execute("""
-        SELECT u.username 
-        FROM followers f
-        JOIN users u ON f.user_id = u.user_id
-        WHERE f.follow_id = ?
-    """, (user_id,))
-
-    followers = cur.fetchall()
-    conn.close()
-
-    print("\n=== FOLLOWERS ===")
-    if not followers:
-        print("No followers yet.")
-    else:
-        for follower in followers:
-            print("- " + follower[0])
-    print("=================\n")
-
-
-def view_following(user_id):
-    conn = sqlite3.connect('social_media.db')
-    cur = conn.cursor()
-
-    cur.execute("""
-        SELECT u.username 
-        FROM followers f
-        JOIN users u ON f.follow_id = u.user_id
-        WHERE f.user_id = ?
-    """, (user_id,))
-
-    following = cur.fetchall()
-    conn.close()
-
-    print("\n=== FOLLOWING ===")
-    if not following:
-        print("Not following anyone yet.")
-    else:
-        for person in following:
-            print("- " + person[0])
-    print("=================\n")
-
-
-def main_menu(user_id):
     while True:
-        print("1. View all user info")
-        print("2. Change user info")
-        print("3. View all posts by the user")
-        print("4. Publish new post")
-        print("5. View all followers")
-        print("6. View all following")
-        print("7. Log out")
+        print("\n1 Profile | 2 Edit bio | 3 My posts | 4 Publish")
+        print("5 Followers | 6 Following | 7 Follow | 8 Unfollow | 9 Feed | 0 Logout")
+        choice = input("> ")
+        if choice == "0":
+            return
+        try:
+            if choice in actions:
+                actions[choice]()
+            else:
+                print("Invalid selection.")
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            print(f"Unable to complete action: {exc}")
 
-        choice = input("Select an option: ")
-
-        if choice == "1":
-            view_user_info(user_id)
-        elif choice == "2":
-            change_user_info(user_id)
-        elif choice == "3":
-            view_posts(user_id)
-        elif choice == "4":
-            publish_post(user_id)
-        elif choice == "5":
-            view_followers(user_id)
-        elif choice == "6":
-            view_following(user_id)
-        elif choice == "7":
-            print("Logging out...\n")
-            break
-        else:
-            print("Invalid selection, try again.\n")
-
+def main():
+    initialize()
+    while True:
+        choice = input("\nSocialMediaLite | 1 Sign in | 2 Register | 0 Exit\n> ")
+        try:
+            if choice == "0":
+                return
+            if choice == "2":
+                app.register(input("Username: "), input("Email: "), getpass("Password: "))
+                print("Account created.")
+            elif choice == "1":
+                user_id = app.authenticate(input("Username: "), getpass("Password: "))
+                if user_id is None:
+                    print("Invalid credentials.")
+                else:
+                    menu(user_id)
+        except ValueError as exc:
+            print(exc)
+        except sqlite3.IntegrityError:
+            print("Username or email already exists.")
 
 if __name__ == "__main__":
-    user_id = login()
-    main_menu(user_id)
+    main()
