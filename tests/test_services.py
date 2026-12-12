@@ -2,8 +2,10 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from database import initialize, connect, verify_password
+
 import services as app
+from database import connect, initialize, verify_password
+
 
 class ServicesTest(unittest.TestCase):
     def setUp(self):

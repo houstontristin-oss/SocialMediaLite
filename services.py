@@ -1,6 +1,8 @@
 """Business logic independent of CLI input and output."""
 import re
+
 from database import DB_PATH, connect, hash_password, verify_password
+
 
 def register(username, email, password, path=DB_PATH):
     username, email = username.strip(), email.strip()
