@@ -1,11 +1,13 @@
 import sqlite3
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 import services
+import sessions
 from database import DB_PATH, initialize
 
 
@@ -20,12 +22,28 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=30)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class AuthResponse(BaseModel):
     user_id: int
+    message: str
+
+
+class TokenResponse(BaseModel):
+    user_id: int
+    message: str
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+
+
+class UserResponse(BaseModel):
+    user_id: int
+
+
+class MessageResponse(BaseModel):
     message: str
 
 
@@ -41,6 +59,34 @@ def create_app(db_path=DB_PATH):
         version="0.2.0",
         lifespan=lifespan,
     )
+
+    bearer = HTTPBearer(auto_error=False)
+
+    def require_token(
+            credentials: Annotated[
+                HTTPAuthorizationCredentials | None, Depends(bearer)
+            ],
+    ) -> str:
+        if credentials is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        return credentials.credentials
+
+    def current_user(token: Annotated[str, Depends(require_token)]) -> int:
+        user_id = sessions.validate_session(token, path=db_path)
+
+        if user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or expired session.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        return user_id
 
     @app.get("/health", tags=["System"])
     def health_check() -> HealthResponse:
@@ -78,7 +124,7 @@ def create_app(db_path=DB_PATH):
     @app.post(
         "/auth/login",
         tags=["Authentication"],
-        response_model=AuthResponse,
+        response_model=TokenResponse,
     )
     def login(request: LoginRequest):
         user_id = services.authenticate(
@@ -93,10 +139,34 @@ def create_app(db_path=DB_PATH):
                 detail="Invalid credentials.",
             )
 
-        return AuthResponse(
+        token = sessions.create_session(user_id, path=db_path)
+
+        return TokenResponse(
             user_id=user_id,
             message="Credentials validated.",
+            access_token=token,
+            expires_in=sessions.TOKEN_LIFETIME,
         )
+
+    @app.get(
+        "/auth/me",
+        tags=["Authentication"],
+        response_model=UserResponse,
+    )
+    def get_current_user(user_id: Annotated[int, Depends(current_user)]):
+        return UserResponse(user_id=user_id)
+
+    @app.post(
+        "/auth/logout",
+        tags=["Authentication"],
+        response_model=MessageResponse,
+    )
+    def logout(
+            token: Annotated[str, Depends(require_token)],
+            user_id: Annotated[int, Depends(current_user)],
+    ):
+        sessions.revoke_session(token, path=db_path)
+        return MessageResponse(message="Logged out successfully.")
 
     return app
 

@@ -79,3 +79,72 @@ def test_invalid_registration(client, account):
     response = client.post("/auth/register", json=account)
 
     assert response.status_code == 422
+
+
+
+def login_headers(client, account):
+    client.post("/auth/register", json=account)
+
+    response = client.post(
+        "/auth/login",
+        json={
+            "username": account["username"],
+            "password": account["password"],
+        },
+    )
+
+    assert response.status_code == 200
+
+    return {
+        "Authorization": f"Bearer {response.json()['access_token']}"
+    }
+
+
+def test_login_issues_token(client, account):
+    client.post("/auth/register", json=account)
+
+    response = client.post(
+        "/auth/login",
+        json={
+            "username": account["username"],
+            "password": account["password"],
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["access_token"]
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["expires_in"] == 3600
+
+
+def test_protected_endpoint(client, account):
+    headers = login_headers(client, account)
+    response = client.get("/auth/me", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["user_id"] > 0
+
+
+def test_missing_token(client):
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_invalid_token(client):
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_logout_revokes_token(client, account):
+    headers = login_headers(client, account)
+
+    response = client.post("/auth/logout", headers=headers)
+    assert response.status_code == 200
+
+    response = client.get("/auth/me", headers=headers)
+    assert response.status_code == 401

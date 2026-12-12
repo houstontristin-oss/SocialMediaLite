@@ -31,6 +31,15 @@ CREATE TABLE IF NOT EXISTS followers (
 );
 CREATE INDEX IF NOT EXISTS posts_user_id ON posts(user_id);
 CREATE INDEX IF NOT EXISTS followers_followed_id ON followers(followed_id);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sessions_user_id
+ON sessions(user_id);
 """
 
 @contextmanager
