@@ -31,6 +31,9 @@ SocialMediaLite exposes a REST API built with FastAPI.
 | POST | `/auth/login` | Public | Authenticate and issue a session token |
 | GET | `/auth/me` | Protected | Retrieve authenticated user identity |
 | POST | `/auth/logout` | Protected | Revoke the active session |
+| GET | `/users/me` | Protected | Retrieve personal account profile |
+| PATCH | `/users/me` | Protected | Update personal biography |
+| GET | `/users/{username}` | Protected | Retrieve another user's public profile |
 
 
 ### API Architecture
@@ -64,6 +67,14 @@ planned for the next development milestone.
 - Bearer token authorization.
 - Server-side session revocation.
 - Automated authentication and session lifecycle tests.
+
+### Profile Management
+
+- Authenticated profile retrieval and modification.
+- Separation of public and private profile information.
+- Biography length validation.
+- Explicit response schemas to prevent exposure of private account fields.
+- Automated tests for profile persistence, validation, and authorization.
 
 
 ## Run locally
