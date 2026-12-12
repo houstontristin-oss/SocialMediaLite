@@ -12,6 +12,28 @@ A database-backed social networking application evolving from a university Pytho
 - Separate persistence, business logic, and the CLI for future API integration.
 - Run automated integration tests in GitHub Actions.
 
+
+## REST API
+
+SocialMediaLite exposes a REST API built with FastAPI.
+
+### Start the development server
+
+    python -m uvicorn api:app --reload
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /health | Application availability check |
+
+### Interactive API Documentation
+
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+- OpenAPI specification: http://127.0.0.1:8000/openapi.json
+
+
 ## Run locally
 
 Requires Python 3.10+; the current phase uses only the standard library.
