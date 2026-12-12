@@ -487,3 +487,48 @@ def test_unauthenticated_relationship_access(client):
     assert client.get("/users/me/following").status_code == 401
     assert client.post("/users/testuser/follow").status_code == 401
     assert client.delete("/users/testuser/follow").status_code == 401
+
+
+def test_registration_service_validation_error(
+    client, account, monkeypatch
+):
+    def reject_registration(*args, **kwargs):
+        raise ValueError("Invalid registration.")
+
+    monkeypatch.setattr(
+        "services.register", reject_registration
+    )
+
+    response = client.post(
+        "/auth/register", json=account
+    )
+
+    assert response.status_code == 422
+
+
+def test_missing_authenticated_profile(
+    client, account, monkeypatch
+):
+    headers = login_headers(client, account)
+
+    monkeypatch.setattr(
+        "services.profile",
+        lambda *args, **kwargs: None,
+    )
+
+    response = client.get(
+        "/users/me", headers=headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_unfollow_nonexistent_user(client, account):
+    headers = login_headers(client, account)
+
+    response = client.delete(
+        "/users/nonexistent/follow",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
