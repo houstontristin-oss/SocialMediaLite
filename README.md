@@ -104,7 +104,17 @@ planned for the next development milestone.
 - Automated integration tests covering relationship
   management and feed consistency.
 
-  
+## Database Architecture
+
+SocialMediaLite uses a relational SQLite database with
+SQLAlchemy 2.0 ORM models representing users, posts,
+follower relationships, and authentication sessions.
+
+![Database Entity Relationship Diagram](relation_schema.png)
+
+The ORM is being integrated incrementally to preserve
+existing application behavior, database integrity,
+and backward compatibility.
 
 ## Run locally
 
