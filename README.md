@@ -169,6 +169,10 @@ feature branches, and pull request validation.
 | Testing framework | Pytest |
 | Continuous integration | GitHub Actions |
 
+### Code Coverage Report
+
+![Backend Code Coverage](coverage_report.png)
+
 ### Testing Strategy
 
 - Authentication and authorization testing.
