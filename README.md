@@ -116,6 +116,22 @@ The ORM is being integrated incrementally to preserve
 existing application behavior, database integrity,
 and backward compatibility.
 
+### Persistence Layer
+
+- Declarative ORM models for users, posts, follower
+  relationships, and authentication sessions.
+- Primary keys, foreign keys, and relational constraints.
+- Transaction-managed SQLAlchemy sessions.
+- Incremental migration from raw SQL to ORM operations.
+- Backward compatibility with existing SQLite records.
+- Isolated database integration testing.
+
+The persistence layer currently combines SQLAlchemy ORM
+operations with existing SQL-based services. This
+incremental approach preserves application functionality
+while preparing for managed database migrations and
+future PostgreSQL integration.
+
 ## Run locally
 
 Requires Python 3.10+; the current phase uses only the standard library.
