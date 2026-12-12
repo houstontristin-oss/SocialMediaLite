@@ -22,6 +22,7 @@ SocialMediaLite exposes a REST API built with FastAPI.
     python -m uvicorn api:app --reload
 
 
+
 ### API Endpoints
 
 | Method | Endpoint | Access | Description |
@@ -34,6 +35,10 @@ SocialMediaLite exposes a REST API built with FastAPI.
 | GET | `/users/me` | Protected | Retrieve personal account profile |
 | PATCH | `/users/me` | Protected | Update personal biography |
 | GET | `/users/{username}` | Protected | Retrieve another user's public profile |
+| POST | `/posts` | Protected | Publish a new post |
+| GET | `/posts/me` | Protected | Retrieve personal posts |
+| GET | `/posts/{username}` | Protected | Retrieve another user's posts |
+| GET | `/feed` | Protected | Retrieve personalized social feed |
 
 
 ### API Architecture
@@ -75,6 +80,17 @@ planned for the next development milestone.
 - Biography length validation.
 - Explicit response schemas to prevent exposure of private account fields.
 - Automated tests for profile persistence, validation, and authorization.
+
+### Content Management and Personalized Feeds
+
+- Authenticated post publishing and retrieval.
+- Server-side author identification through session tokens.
+- Post content validation with a 280-character limit.
+- Chronological feed retrieval using relational SQL queries.
+- Shared persistence between the CLI and REST API.
+- Automated integration tests for content validation,
+  retrieval, and authorization.
+
 
 
 ## Run locally
