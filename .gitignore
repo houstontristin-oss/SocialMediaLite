@@ -12,3 +12,15 @@ __pycache__/
 
 # macOS metadata
 .DS_Store
+
+# Test coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Test coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
