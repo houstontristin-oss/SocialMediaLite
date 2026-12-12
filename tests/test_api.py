@@ -353,3 +353,137 @@ def test_unauthenticated_post_access(client):
     )
 
     assert response.status_code == 401
+
+
+
+@pytest.fixture
+def second_account():
+    return {
+        "username": "seconduser",
+        "email": "second@example.test",
+        "password": "ExamplePassword123!",
+    }
+
+
+def test_follow_user(client, account, second_account):
+    headers = login_headers(client, account)
+    client.post("/auth/register", json=second_account)
+
+    response = client.post(
+        "/users/seconduser/follow",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    following = client.get("/users/me/following", headers=headers)
+
+    assert following.json() == [{"username": "seconduser"}]
+
+
+def test_unfollow_user(client, account, second_account):
+    headers = login_headers(client, account)
+    client.post("/auth/register", json=second_account)
+
+    client.post("/users/seconduser/follow", headers=headers)
+
+    response = client.delete(
+        "/users/seconduser/follow",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    following = client.get("/users/me/following", headers=headers)
+
+    assert following.json() == []
+
+
+def test_duplicate_follow(client, account, second_account):
+    headers = login_headers(client, account)
+    client.post("/auth/register", json=second_account)
+
+    for _ in range(2):
+        response = client.post(
+            "/users/seconduser/follow",
+            headers=headers,
+        )
+
+        assert response.status_code == 200
+
+    following = client.get("/users/me/following", headers=headers)
+
+    assert len(following.json()) == 1
+
+
+def test_self_follow(client, account):
+    headers = login_headers(client, account)
+
+    response = client.post(
+        "/users/testuser/follow",
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+
+
+def test_follow_nonexistent_user(client, account):
+    headers = login_headers(client, account)
+
+    response = client.post(
+        "/users/nonexistent/follow",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_get_followers(client, account, second_account):
+    headers = login_headers(client, account)
+    second_headers = login_headers(client, second_account)
+
+    client.post(
+        "/users/seconduser/follow",
+        headers=headers,
+    )
+
+    response = client.get(
+        "/users/me/followers",
+        headers=second_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [{"username": "testuser"}]
+
+
+def test_personalized_feed(client, account, second_account):
+    headers = login_headers(client, account)
+    second_headers = login_headers(client, second_account)
+
+    client.post(
+        "/posts",
+        headers=second_headers,
+        json={"body": "A post from seconduser."},
+    )
+
+    response = client.get("/feed", headers=headers)
+    assert response.json() == []
+
+    client.post("/users/seconduser/follow", headers=headers)
+
+    response = client.get("/feed", headers=headers)
+
+    assert len(response.json()) == 1
+    assert response.json()[0]["username"] == "seconduser"
+
+    client.delete("/users/seconduser/follow", headers=headers)
+
+    response = client.get("/feed", headers=headers)
+    assert response.json() == []
+
+
+def test_unauthenticated_relationship_access(client):
+    assert client.get("/users/me/followers").status_code == 401
+    assert client.get("/users/me/following").status_code == 401
+    assert client.post("/users/testuser/follow").status_code == 401
+    assert client.delete("/users/testuser/follow").status_code == 401

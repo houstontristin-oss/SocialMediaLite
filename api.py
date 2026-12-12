@@ -78,6 +78,10 @@ class FeedPostResponse(PostResponse):
     username: str
 
 
+class ConnectionResponse(BaseModel):
+    username: str
+
+
 
 
 
@@ -354,6 +358,104 @@ def create_app(db_path=DB_PATH):
             FeedPostResponse(**dict(post))
             for post in posts
         ]
+
+
+    @app.post(
+        "/users/{username}/follow",
+        tags=["Relationships"],
+        response_model=MessageResponse,
+    )
+    def follow_user(
+        username: str,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        target = services.public_profile(
+            username,
+            path=db_path,
+        )
+
+        if target is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        try:
+            services.follow(user_id, username, path=db_path)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
+
+        return MessageResponse(
+            message=f"Following {target['username']}."
+        )
+
+    @app.delete(
+        "/users/{username}/follow",
+        tags=["Relationships"],
+        response_model=MessageResponse,
+    )
+    def unfollow_user(
+        username: str,
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        target = services.public_profile(
+            username,
+            path=db_path,
+        )
+
+        if target is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        services.unfollow(user_id, username, path=db_path)
+
+        return MessageResponse(
+            message=f"No longer following {target['username']}."
+        )
+
+    @app.get(
+        "/users/me/followers",
+        tags=["Relationships"],
+        response_model=list[ConnectionResponse],
+    )
+    def get_followers(
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        followers = services.connections(
+            user_id,
+            incoming=True,
+            path=db_path,
+        )
+
+        return [
+            ConnectionResponse(**dict(follower))
+            for follower in followers
+        ]
+
+    @app.get(
+        "/users/me/following",
+        tags=["Relationships"],
+        response_model=list[ConnectionResponse],
+    )
+    def get_following(
+        user_id: Annotated[int, Depends(current_user)],
+    ):
+        following = services.connections(
+            user_id,
+            incoming=False,
+            path=db_path,
+        )
+
+        return [
+            ConnectionResponse(**dict(person))
+            for person in following
+        ]
+
 
 
 
