@@ -10,3 +10,15 @@ The finished application will allow users to:
 - View a personalized social feed.
 - Like and comment on posts.
 - Search for users.
+
+
+Layer	                  Technology
+Frontend	              React, TypeScript, CSS
+Backend	                Python, FastAPI
+Database	              SQLite initially, PostgreSQL later
+ORM	                    SQLAlchemy
+Authentication	        Password hashing and token-based authentication
+Database migrations	    Alembic
+Testing	                Pytest, Vitest
+CI/CD	                  GitHub Actions
+Deployment	            Docker
