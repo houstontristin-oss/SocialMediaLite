@@ -2,6 +2,8 @@
 import re
 
 from database import DB_PATH, connect, hash_password, verify_password
+from models import Post
+from orm import database_session
 
 
 def register(username, email, password, path=DB_PATH):
@@ -54,15 +56,18 @@ def publish(user_id, body, path=DB_PATH):
         return conn.execute("INSERT INTO posts(user_id,body) VALUES(?,?)", (user_id, body)).lastrowid
 
 def get_post(post_id, path=DB_PATH):
-    with connect(path) as conn:
-        return conn.execute(
-            """
-            SELECT id, user_id, body, created_at
-            FROM posts
-            WHERE id = ?
-            """,
-            (post_id,),
-        ).fetchone()
+    with database_session(path) as session:
+        post = session.get(Post, post_id)
+
+        if post is None:
+            return None
+
+        return {
+            "id": post.id,
+            "user_id": post.user_id,
+            "body": post.body,
+            "created_at": post.created_at,
+        }
 
 def posts(user_id, path=DB_PATH):
     with connect(path) as conn:
